@@ -1,0 +1,16 @@
+# Campus Navigator - buildings.txt
+# Format: nodeId|name|departments|facilities
+1|Main Gate|Campus entry / exit|Security check post
+3|Admin Block|Admissions, Accounts, Registrar|ATM nearby, washrooms
+4|Main Parking|Visitor and staff parking|Parking for cars and bikes
+5|ATM Kiosk|Bank ATM|Cash withdrawal
+6|Academic Block|Lecture halls, Faculty offices|Washrooms, notice boards
+7|Library|Central Library, Reading halls|Books, study rooms, washrooms
+8|Computer Labs|Programming labs, Networks lab|Computers, printing
+9|AI Department|AI faculty, Final year project labs|AI labs, seminar room
+11|Cafeteria|Main cafeteria|Food, tea, seating
+12|Mosque|Campus mosque|Prayer hall, ablution (washroom) area
+13|Hostels|Student hostels|Rooms, mess, washrooms
+14|Sports Ground|Cricket / football ground|Sports, events
+17|East Washroom|Washrooms (east side)|Washroom facility
+18|Washroom Block|Washrooms (central)|Washroom facility

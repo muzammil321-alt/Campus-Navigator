@@ -1,0 +1,192 @@
+CAMPUS NAVIGATOR - VERIFICATION RECORD
+Date: 2026-12-07 (v3 bug fixes; re-verified)
+Compiler: g++ (Ubuntu 13.3.0) -std=c++17 -Wall -Wextra
+
+=== COMPILE ===
+Compile result: SUCCESS - 0 errors, 0 warnings
+
+=== RUN: ./campus_console data ===
+============================================================
+ CAMPUS NAVIGATOR - Console Demo & Tests (CS-250 DSA)
+ M. Muzammil (512767) & Dawood Ahmed Khan (560402)
+============================================================
+
+--- DS library unit checks ---
+Queue FIFO: front after enqueue 10,20,30 = 10 (expect 10)
+Stack LIFO: pop after push 1,2,3 = 3 (expect 3)
+SortedList PQ: removeMin of {50,20,80} = 20 (expect 20)
+LinkedList: size after 2 pushBack = 2 (expect 2)
+
+--- Data loaded ---
+Nodes loaded: 18
+Buildings in directory (BST): 14
+
+Adjacency list of Library (node 7):
+  Academic Block (72 m)  Computer Labs (67 m)  Central Junction (72 m)  
+
+--- TEST 1: Main Gate -> Library ---
+BFS (fewest stops):
+  Route: Main Gate -> North Junction -> Central Junction -> Library
+  Stops (edges): 3 | Total distance: 526 m | Walking time: 6.2619 min
+Dijkstra (shortest distance):
+  Route: Main Gate -> Gate Junction -> Admin Block -> Academic Block -> Library
+  Stops (edges): 4 | Total distance: 268 m | Walking time: 3.19048 min
+  >> Comparison: BFS uses 3 stops but 526 m; Dijkstra uses 4 stops and only 268 m. DIFFERENT routes - BFS counts stops, Dijkstra counts metres.
+
+BFS step trace (Queue):
+  BFS start: enqueue Main Gate
+  Visit Main Gate | Queue now: []
+  Visit Gate Junction | Queue now: [Main Parking, North Junction]
+  Visit Main Parking | Queue now: [North Junction, Admin Block, West Junction, ATM Kiosk]
+  Visit North Junction | Queue now: [Admin Block, West Junction, ATM Kiosk]
+  Visit Admin Block | Queue now: [West Junction, ATM Kiosk, Cafeteria, Washroom Block, Central Junction]
+  Visit West Junction | Queue now: [ATM Kiosk, Cafeteria, Washroom Block, Central Junction, Academic Block]
+  Visit ATM Kiosk | Queue now: [Cafeteria, Washroom Block, Central Junction, Academic Block]
+  Visit Cafeteria | Queue now: [Washroom Block, Central Junction, Academic Block]
+  Visit Washroom Block | Queue now: [Central Junction, Academic Block]
+  Visit Central Junction | Queue now: [Academic Block, Mosque]
+  Visit Academic Block | Queue now: [Mosque, Library]
+  Visit Mosque | Queue now: [Library]
+  Visit Library | Queue now: [East Washroom, Hostels]
+  Rebuild route: walk parent[] back from destination with a Stack, pop = route in order
+Dijkstra step trace (Priority Queue):
+  Dijkstra start: dist[Main Gate] = 0, PQ = [Main Gate 0]
+  Take smallest from PQ: Main Gate (dist 0 m)
+    relax Main Gate -> Gate Junction : dist = 63 m
+    relax Main Gate -> Main Parking : dist = 92 m
+    relax Main Gate -> North Junction : dist = 273 m
+  Take smallest from PQ: Gate Junction (dist 63 m)
+    relax Gate Junction -> Admin Block : dist = 128 m
+    relax Gate Junction -> West Junction : dist = 186 m
+    relax Gate Junction -> ATM Kiosk : dist = 141 m
+  Take smallest from PQ: Main Parking (dist 92 m)
+    relax Main Parking -> West Junction : dist = 168 m
+  Take smallest from PQ: Admin Block (dist 128 m)
+
+--- TEST 2: Main Gate -> Hostels ---
+BFS:
+  Route: Main Gate -> North Junction -> Washroom Block -> Mosque -> Hostels
+  Stops (edges): 4 | Total distance: 574 m | Walking time: 6.83333 min
+Dijkstra:
+  Route: Main Gate -> Gate Junction -> ATM Kiosk -> Central Junction -> Mosque -> Hostels
+  Stops (edges): 5 | Total distance: 441 m | Walking time: 5.25 min
+
+--- TEST 3: BST building search ---
+Search 'Library': FOUND - Central Library, Reading halls | Facilities: Books, study rooms, washrooms
+Prefix search 'Lib': 1 match(es): Library
+Prefix search 'Com': 1 match(es): Computer Labs
+Directory (BST in-order traversal, A-Z):
+  1. AI Department
+  2. ATM Kiosk
+  3. Academic Block
+  4. Admin Block
+  5. Cafeteria
+  6. Computer Labs
+  7. East Washroom
+  8. Hostels
+  9. Library
+  10. Main Gate
+  11. Main Parking
+  12. Mosque
+  13. Sports Ground
+  14. Washroom Block
+
+--- TEST 4: Nearest facility from Main Gate (Dijkstra walking distance) ---
+Type 'cafeteria': 1 found, sorted by distance:  [Cafeteria - 253 m]
+Type 'mosque': 1 found, sorted by distance:  [Mosque - 322 m]
+Type 'atm': 1 found, sorted by distance:  [ATM Kiosk - 141 m]
+Type 'parking': 1 found, sorted by distance:  [Main Parking - 92 m]
+Type 'washroom': 2 found, sorted by distance:  [Washroom Block - 355 m]  [East Washroom - 399 m]
+
+--- TEST 5: Edge cases ---
+Start == Destination (Library -> Library): found=yes, stops=0, distance=0 m
+Unreachable node (Main Gate -> Old Observatory, isolated): found=no (expect no)
+Unknown building search ('Swimming Pool'): found=no (expect no)
+Unknown node id route (id 12345): found=no (expect no)
+
+--- TEST 6 (Bug 1 regression): Nearest facility from unknown start id 999 ---
+nearestFacilities(g, 999, "washroom"): 0 hit(s) (expect 0 — was garbage "Washroom Block 32764 m" before the fix)
+nearestFacilities(g, 999, "cafeteria"): 0 hit(s) (expect 0)
+Bug 1 regression test: PASS
+
+All console tests completed.
+
+=== GUI CHECK (v3) ===
+Headless Chromium screenshot capture failed on this build machine
+(fontconfig + sandbox/mojo errors, even on a trivial test page), so no
+fresh GUI screenshots are included in this zip (the old v2 screenshots
+were removed rather than shipping stale images). Instead the GUI's own
+JavaScript was executed in Node (functions extracted verbatim from
+gui/index.html): BFS Main Gate->Library = 3 stops / 526 m via Central
+Junction, Dijkstra = 4 stops / 268 m, Main Gate->Hostels BFS 574 m /
+Dijkstra 441 m, nearest washroom from Main Gate = Washroom Block 355 m,
+East Washroom 399 m — all matching the C++ run exactly. GUI LOGIC CHECK: PASS.
+The GUI HTML was also parsed and has no broken tags. A visual screenshot
+check on a real browser is still worth doing on the student's laptop
+(START.bat, Main Gate -> Library).
+
+=== BUG 2 TEST: bad-data copy (no crash expected) ===
+Command: cp -r data /tmp/data_bad; added '3 x 40' to edges.txt, '99|Bad Place|x|100|building' to nodes.txt, 'xx|Bad Building|Dept|Fac' to buildings.txt; ./campus_console /tmp/data_bad
+Exit code: 0 (no crash)
+Warnings printed to stderr:
+  Warning: skipping bad line in nodes.txt line 22: 99|Bad Place|x|100|building
+  Warning: skipping bad line in edges.txt line 35: 3 x 40
+  Warning: skipping bad line in buildings.txt line 17: xx|Bad Building|Dept|Fac
+Bad-data run still loaded: Nodes loaded: 18, Buildings in directory (BST): 14, TEST 6 PASS, 'All console tests completed.' (see full output above for the same results on clean data)
+
+--- v4 DASHBOARD verification (2026-12-07, GUI-only redesign) ---
+C++ backend, data and results UNCHANGED from v3. Recompiled with
+g++ -std=c++17 -Wall -Wextra: 0 errors, 0 warnings. Rerun confirms:
+BFS Main Gate->Library 3 stops / 526 m via Central Junction;
+Dijkstra 4 stops / 268 m; Main Gate->Hostels BFS 574 m / Dijkstra 441 m;
+nearest from Main Gate: Cafeteria 253 m, Mosque 322 m, ATM 141 m,
+Parking 92 m, Washroom Block 355 m / East Washroom 399 m; TEST 6 PASS.
+GUI logic check (GUI's own BFS/Dijkstra executed verbatim in Node):
+BFS 1->7 = 3 stops / 526 m via Central Junction; Dijkstra = 4 stops / 268 m;
+BFS 1->13 = 4 stops / 574 m; Dijkstra 1->13 = 5 stops / 441 m;
+nearest washroom from Main Gate 355 m / 399 m; 31 edges, old 7-15 edge
+absent, new 15-10 edge (181 m) present. GUI DATA matches data/*.txt
+exactly (18 nodes, 31 edges, 14 buildings). HTML parses cleanly, JS
+syntax OK, all JS-referenced element IDs exist, no emoji in the GUI.
+Headless Chromium screenshot capture failed on this VM (fontconfig error),
+so no v4 screenshots are shipped as evidence — please check the GUI
+visually on the student's laptop with START.bat.
+
+================================================================
+v5 VERIFICATION NOTE (2026-12-07) — English only + theory removed
+================================================================
+Language: Roman Urdu word-boundary grep over gui/index.html, README.md,
+HOW-TO.md, cpp/, START.bat and the HOW-TO PDF text = 0 matches.
+Theory removal: the "MOST CONFUSING PART" box, all map-legend notes, the
+whole SIMPLE GUIDE panel + sidebar item, every "simple meaning" span, the
+comparison-card explanations, the BST example tree box and the word-meanings
+glossary were deleted. Checked in the DOM: no guide/glossary/cmpNote/dsMean
+elements, no .mean/.explain/.gloss/.treeBox elements, no theory wording
+("CONFUSING", "SIMPLE GUIDE", "WORD MEANINGS", "In-order", "Binary Search
+Tree", "Insertion Sort", "parent[]", "Adjacency List") and no orphaned empty
+panels. Sidebar now has 7 items.
+GUI behaviour fixes (from the user's report): start==dest guard with the
+exact message "Start and Destination are the same place — please choose a
+different destination." (FIND ROUTE, map clicks, detail-card buttons,
+dropdowns); FIND ROUTE draws the gold route segment by segment WHILE the
+steps run (280 ms/step, first segment visible within 1 s) with a progress
+line "Animating… step X of Y — route segment Z of N".
+Per-control test: 38/38 PASS in a jsdom DOM simulation (/tmp/v5test/
+test_controls2.js) — FIND ROUTE Dijkstra 268 m/4 stops + BFS 526 m/3 stops
+with live animation, mode buttons, BACK, search ("Lib" -> Library),
+FIND NEAREST Cafeteria 253 m from Main Gate, type filter chips, all 7
+sidebar items, node clicks, detail-card buttons, start==dest guard,
+Edit Mode + EXPORT (2 downloads), clock. The 3 failures in the first
+harness run were harness state drift (start had moved to Library), not GUI
+bugs — fixed by resetting state before each test group; all pass now.
+C++: g++ -std=c++17 -Wall -Wextra, 0 errors/warnings; rerun: BFS 3/526,
+Dijkstra 4/268, TEST 6 PASS, "All console tests completed."; bad-data run
+("3 x 40" in edges.txt) exits 0, 0 hits for id 999.
+GUI logic (Node, verbatim from gui/index.html): BFS 1->7 = 3 stops/526 m
+via Central Junction, Dijkstra = 4 stops/268 m; 18 nodes / 31 edges /
+14 buildings; old 7-15 edge absent, new 15-10 edge (181 m) present.
+Honest limit: no headless-Chromium screenshot is possible on this VM —
+there is no Chromium/Chrome/Firefox binary installed at all — so no
+screenshots are shipped as v5 evidence and no GUI control was clicked in a
+real browser; the jsdom DOM simulation above is the test method. Final
+visual verdict is the user's, on START.bat.

@@ -1,0 +1,21 @@
+# Campus Navigator - nodes.txt
+# Format: id|name|pixelX|pixelY|type
+# Canvas 1000x700. Types: gate, junction, building, cafeteria, mosque, atm, parking, washroom
+1|Main Gate|70|615|gate
+2|Gate Junction|185|565|junction
+3|Admin Block|305|615|building
+4|Main Parking|105|435|parking
+5|ATM Kiosk|330|510|atm
+6|Academic Block|440|615|building
+7|Library|575|565|building
+8|Computer Labs|700|615|building
+9|AI Department|830|565|building
+10|Central Junction|505|440|junction
+11|Cafeteria|375|315|cafeteria
+12|Mosque|625|315|mosque
+13|Hostels|860|350|building
+14|Sports Ground|875|140|building
+15|North Junction|320|130|junction
+16|West Junction|205|320|junction
+17|East Washroom|715|440|washroom
+18|Washroom Block|505|200|washroom

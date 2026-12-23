@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Campus Navigator — NUST Balochistan Campus</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background:#04081a; color:#eef2f7; font-family:'Segoe UI', Arial, sans-serif; font-size:16px; }
+  /* ---------- dashboard shell (like the reference monitoring dashboard) ---------- */
+  .shell { display:flex; min-height:100vh; }
+  .sidebar { width:210px; flex-shrink:0; background:linear-gradient(180deg,#0a1230,#070d20);
+    border-right:2px solid #1b2c4d; padding:16px 12px; position:sticky; top:0; height:100vh; overflow-y:auto; }
+  .logo { padding:6px 8px 16px; border-bottom:1px solid #1b2c4d; margin-bottom:14px; }
+  .logo .mark { font-size:26px; color:#2fd08c; font-weight:800; letter-spacing:1px; }
+  .logo .mark b { color:#f5c542; }
+  .logo .sub { font-size:14px; color:#9fd8ef; margin-top:4px; line-height:1.5; }
+  .navItem { display:block; width:100%; text-align:left; padding:12px 12px; margin:4px 0; font-size:16.5px;
+    font-weight:600; color:#cfe6f5; background:transparent; border:1px solid transparent; border-radius:9px; cursor:pointer; }
+  .navItem:hover { background:#12314d; }
+  .navItem.active { background:linear-gradient(90deg,#12314d,#0e2a4a); color:#f5c542; border-color:#22d3ee; }
+  .navItem .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#2fd08c; margin-right:9px; }
+  .sideBox { margin-top:18px; background:#0a1220; border:1px solid #2b4a6b; border-radius:10px; padding:12px; font-size:14.5px; line-height:1.6; color:#b9cfe0; }
+  .sideBox b { color:#f5c542; }
+  .main { flex:1; min-width:0; }
+  /* ---------- top bar ---------- */
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;
+    padding:14px 20px; background:linear-gradient(90deg,#0a0f1e,#101a30); border-bottom:2px solid #f5c542; }
+  .topbar h1 { font-size:28px; letter-spacing:2px; color:#f5c542; text-shadow:0 0 18px rgba(245,197,66,.55); }
+  .topbar .sub { font-size:15px; color:#9fd8ef; margin-top:3px; }
+  .topRight { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .clockBox { text-align:right; font-size:15px; color:#cfe6f5; line-height:1.5; }
+  .clockBox b { color:#22d3ee; font-size:17px; }
+  .stamp { font-size:15px; color:#05070d; background:#f5c542; font-weight:700; padding:8px 14px; border-radius:8px; white-space:nowrap; }
+  .badge { font-size:14px; color:#9fd8ef; background:#12314d; border:1px solid #22d3ee; border-radius:8px; padding:8px 12px; }
+  /* ---------- dashboard grid ---------- */
+  .dash { display:grid; grid-template-columns:300px 1fr 350px; gap:14px; padding:14px; }
+  .col { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .panel { background:rgba(14,25,48,.92); border:1px solid rgba(34,211,238,.35); border-radius:14px;
+    padding:16px; box-shadow:0 0 24px rgba(0,0,0,.5); }
+  .panel.flash { border-color:#f5c542; box-shadow:0 0 22px rgba(245,197,66,.55); }
+  .panel h2 { font-size:21px; color:#22d3ee; margin-bottom:12px; letter-spacing:1px; }
+  .panel h3 { font-size:18px; color:#f5c542; margin:14px 0 8px; }
+  label { display:block; font-size:16px; margin:10px 0 5px; color:#cfe6f5; }
+  select, input[type=text] { width:100%; padding:11px; font-size:16px; border-radius:8px; border:1px solid #2b4a6b;
+    background:#0a1220; color:#fff; }
+  button { width:100%; padding:13px; font-size:17px; font-weight:700; border:none; border-radius:9px; cursor:pointer;
+    background:linear-gradient(90deg,#f5c542,#e8a912); color:#131313; margin-top:12px; }
+  button.secondary { background:#12314d; color:#9fd8ef; border:1px solid #22d3ee; }
+  button:hover { filter:brightness(1.12); }
+  .modeRow { display:flex; gap:8px; margin-top:8px; }
+  .modeRow button { margin-top:0; background:#12314d; color:#9fd8ef; border:1px solid #22d3ee; }
+  .modeRow button.active { background:linear-gradient(90deg,#22d3ee,#0e9bbd); color:#04121a; border-color:#22d3ee; }
+  /* ---------- stats panel (big number like the reference "98") ---------- */
+  .bigNum { font-size:72px; font-weight:800; color:#2fd08c; text-shadow:0 0 22px rgba(47,208,140,.5); line-height:1; }
+  .bigNumLabel { font-size:16px; color:#9fd8ef; margin-top:4px; }
+  .statRow { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:16.5px; padding:8px 2px; border-bottom:1px solid #22364f; }
+  .statRow b { color:#f5c542; font-size:19px; }
+  .statBar { height:10px; background:#0a1220; border-radius:6px; margin:4px 0 10px; overflow:hidden; }
+  .statBar i { display:block; height:100%; background:linear-gradient(90deg,#22d3ee,#2fd08c); border-radius:6px; }
+  /* ---------- map ---------- */
+  svg { width:100%; height:auto; display:block; background:radial-gradient(circle at 50% 40%, #0c1626, #060a13); border-radius:10px; }
+  .nodeLabel { font-size:16px; fill:#eaf6ff; font-weight:600; paint-order:stroke; stroke:#05070d; stroke-width:4; }
+  .typeLabel { font-size:11.5px; fill:#9fd8ef; font-weight:700; letter-spacing:1px; paint-order:stroke; stroke:#05070d; stroke-width:3; }
+  .edgeLabel { font-size:13px; fill:#7fb6d9; paint-order:stroke; stroke:#05070d; stroke-width:3; }
+  .big { font-size:19px; line-height:1.55; }
+  .routeList { font-size:17px; line-height:1.6; color:#ffe9a8; }
+  .compare { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .compare .card { background:#0a1220; border:1px solid #2b4a6b; border-radius:10px; padding:12px; font-size:16px; line-height:1.5; }
+  .compare .card.win { border-color:#f5c542; box-shadow:0 0 12px rgba(245,197,66,.35); }
+  .stepLog { font-size:15.5px; line-height:1.55; background:#070d18; border:1px solid #2b4a6b; border-radius:10px;
+    padding:12px; height:180px; overflow-y:auto; white-space:pre-wrap; }
+  .chipRow { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+  .chip { background:#12314d; border:1px solid #22d3ee; color:#dff4ff; border-radius:20px; padding:5px 12px; font-size:15px; }
+  .chip.gold { border-color:#f5c542; color:#ffe9a8; background:#3a2c07; }
+  .filterRow { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
+  .filterBtn { width:auto; margin-top:0; padding:9px 16px; font-size:16px; background:#12314d; color:#9fd8ef; border:1px solid #22d3ee; }
+  .filterBtn.active { background:linear-gradient(90deg,#22d3ee,#0e9bbd); color:#04121a; }
+  table.dist { width:100%; border-collapse:collapse; font-size:15.5px; margin-top:6px; }
+  table.dist td, table.dist th { border-bottom:1px solid #22364f; padding:5px 6px; text-align:left; }
+  table.dist th { color:#22d3ee; }
+  .dirList { max-height:230px; overflow-y:auto; }
+  .dirItem { padding:9px 10px; border-bottom:1px solid #22364f; cursor:pointer; font-size:16.5px; }
+  .dirItem:hover { background:#12314d; }
+  .facItem { padding:10px; border:1px solid #2b4a6b; border-radius:9px; margin-top:8px; font-size:16.5px; background:#0a1220; }
+  .facItem.closest { border-color:#f5c542; box-shadow:0 0 12px rgba(245,197,66,.4); }
+  .barTrack { height:12px; background:#0a1220; border-radius:6px; margin:6px 0 2px; overflow:hidden; border:1px solid #22364f; }
+  .barFill { display:block; height:100%; border-radius:6px; }
+  .note { font-size:15px; color:#b9cfe0; line-height:1.5; }
+  .toggleRow { display:flex; align-items:center; gap:10px; margin-top:10px; font-size:16.5px; }
+  .toggleRow input { width:22px; height:22px; }
+  footer { padding:12px 24px 20px; color:#8fb0c9; font-size:15px; }
+  .stepsNum { font-size:16.5px; line-height:1.65; }
+  .stepsNum b { color:#f5c542; }
+  .legendGrid { display:grid; grid-template-columns:1fr 1fr; gap:6px 14px; margin-top:8px; font-size:15.5px; line-height:1.6; }
+  .legendItem { display:flex; align-items:center; gap:9px; }
+  .legendItem .sw { width:22px; height:22px; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center;
+    font-size:11px; font-weight:800; color:#04121a; }
+  .detailType { font-size:24px; font-weight:800; letter-spacing:2px; color:#f5c542; margin:6px 0; }
+  .detailName { font-size:22px; font-weight:700; color:#fff; }
+  .detailBtns { display:flex; gap:8px; }
+  .detailBtns button { margin-top:10px; }
+  .bottomRow { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:0 14px 14px; }
+  .widePanel { margin:0 14px 14px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- ================= LEFT SIDEBAR (like the reference dashboard menu) ================= -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="mark">◉ CAMPUS <b>NAVIGATOR</b></div>
+      <div class="sub">NUST Balochistan Campus<br>CS-250 • Data Structures &amp; Algorithms</div>
+    </div>
+    <button class="navItem active" data-target="mapPanel"><span class="dot"></span>Map — Campus Topology</button>
+    <button class="navItem" data-target="routePanel"><span class="dot"></span>Route Finder</button>
+    <button class="navItem" data-target="detailPanel"><span class="dot"></span>Node Detail</button>
+    <button class="navItem" data-target="searchPanel"><span class="dot"></span>Search &amp; Directory</button>
+    <button class="navItem" data-target="facPanel"><span class="dot"></span>Nearest Facility</button>
+    <button class="navItem" data-target="dsaPanel"><span class="dot"></span>DSA Lab — Live</button>
+    <button class="navItem" data-target="editPanel"><span class="dot"></span>Edit Mode</button>
+    <div class="sideBox">
+      <b>Group</b><br>
+      M. Muzammil (512767)<br>
+      Dawood Ahmed Khan (560402)<br>
+      Submitted to: Safder Ali<br><br>
+      <b>Data</b><br>
+      18 places • 31 walkways<br>
+      14 buildings • 4 junctions
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- ================= TOP BAR ================= -->
+    <header class="topbar">
+      <div>
+        <h1>CAMPUS NAVIGATOR</h1>
+        <div class="sub">NUST Balochistan Campus — Shortest Route Finder &nbsp;|&nbsp; CS-250 Data Structures &amp; Algorithms</div>
+      </div>
+      <div class="topRight">
+        <div class="clockBox"><b id="clock">--:--:--</b><br><span id="dateLine"></span></div>
+        <span class="badge">CS-250 • BSAI 3rd Sem</span>
+        <div class="stamp">CAMPUS NAVIGATOR v5 — ENGLISH — 2026-12-07</div>
+      </div>
+    </header>
+
+    <div class="dash">
+      <!-- ================= LEFT COLUMN ================= -->
+      <div class="col">
+
+        <div class="panel" id="routePanel">
+          <h2>ROUTE FINDER</h2>
+          <label>Start place</label>
+          <select id="startSel"></select>
+          <label>Destination</label>
+          <select id="destSel"></select>
+          <label>Algorithm mode</label>
+          <div class="modeRow">
+            <button id="modeBfs">BFS — Fewest Stops</button>
+            <button id="modeDij" class="active">Dijkstra — Shortest Distance</button>
+          </div>
+          <button id="findBtn">FIND ROUTE</button>
+          <button id="backBtn" class="secondary">&#8592; BACK</button>
+          <p class="note" style="margin-top:10px">Click a place on the map to set Start, then click another for Destination.</p>
+          <h3>RESULT</h3>
+          <div id="resultBox" class="big">No route yet. Choose a start and destination, then press FIND ROUTE.</div>
+          <div id="animProgress" class="big" style="margin-top:8px"></div>
+        </div>
+        <div class="panel" id="statsPanel">
+          <h2>CAMPUS STATUS</h2>
+          <div class="bigNum">18</div>
+          <div class="bigNumLabel">Total places on the map</div>
+          <div style="margin-top:14px">
+            <div class="statRow"><span>Buildings / places</span><b>14</b></div>
+            <div class="statBar"><i style="width:78%"></i></div>
+            <div class="statRow"><span>Walkways (edges)</span><b>31</b></div>
+            <div class="statBar"><i style="width:100%"></i></div>
+            <div class="statRow"><span>Junctions (crossroads)</span><b>4</b></div>
+            <div class="statBar"><i style="width:22%"></i></div>
+            <div class="statRow"><span>Facility types</span><b>5</b></div>
+            <div class="statBar"><i style="width:28%"></i></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ================= CENTER COLUMN: MAP ================= -->
+      <div class="col">
+        <div class="panel" id="mapPanel">
+          <h2>CAMPUS TOPOLOGY — LIVE MAP</h2>
+          <div class="filterRow" id="filterChips">
+            <button class="filterBtn active" data-filter="all">All places</button>
+            <button class="filterBtn" data-filter="buildings">Buildings</button>
+            <button class="filterBtn" data-filter="library">Library</button>
+            <button class="filterBtn" data-filter="junctions">Junctions</button>
+            <button class="filterBtn" data-filter="facilities">Facilities</button>
+          </div>
+          <label>Type filter</label>
+          <svg id="map" viewBox="0 0 1000 700">
+            <defs>
+              <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="5" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <rect x="0" y="0" width="1000" height="700" fill="none"/>
+            <g id="gridG"></g>
+            <g id="edgeG"></g>
+            <g id="routeG"></g>
+            <g id="nodeG"></g>
+          </svg>
+          <h3>MAP LEGEND</h3>
+          <div class="legendGrid" id="legendBox"></div>
+        </div>
+
+        <div class="panel" id="comparePanel">
+          <h2>BFS vs DIJKSTRA — SIDE BY SIDE</h2>
+          <h3>ROUTE COMPARISON</h3>
+          <div id="routeBars"><span class="note">Run a route to see the comparison bars.</span></div>
+          <div class="compare" style="margin-top:12px">
+            <div class="card" id="cmpBfs">BFS result will appear here after a route search.</div>
+            <div class="card" id="cmpDij">Dijkstra result will appear here after a route search.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= RIGHT COLUMN ================= -->
+      <div class="col">
+        <div class="panel" id="detailPanel">
+          <h2>NODE DETAIL — CLICK ANY PLACE</h2>
+          <div id="detailCard"><span class="note">Click any place on the map — its name, TYPE, details and neighbours will appear here.</span></div>
+        </div>
+
+        <div class="panel" id="facPanel">
+          <h2>NEAREST FACILITY — TOP 5</h2>
+          <label>Facility type</label>
+          <select id="facType">
+            <option value="cafeteria">Cafeteria</option>
+            <option value="washroom">Washroom</option>
+            <option value="mosque">Mosque</option>
+            <option value="atm">ATM</option>
+            <option value="parking">Parking</option>
+          </select>
+          <button id="facBtn">FIND NEAREST</button>
+          <div id="facBox"></div>
+        </div>
+
+        <div class="panel" id="dsaPanel">
+          <h2>DSA LAB — LIVE</h2>
+          <h3 id="dsTitle">Queue / Priority Queue</h3>
+          <div class="chipRow" id="dsChips"><span class="note">Run a route to see the structure live.</span></div>
+          <h3>Step Log</h3>
+          <div class="stepLog" id="stepLog">Steps of BFS / Dijkstra will appear here.</div>
+          <h3>dist[] Table (Dijkstra)</h3>
+          <div id="distBox"><span class="note">Shown during a Dijkstra run.</span></div>
+          <h3>Neighbours — selected place</h3>
+          <div id="adjBox" class="big">Click a place on the map.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottomRow">
+      <div class="panel" id="searchPanel">
+        <h2>SEARCH &amp; DIRECTORY</h2>
+        <label>Search building</label>
+        <input type="text" id="searchBox" placeholder="Type Lib for Library">
+        <div id="searchHits" style="margin-top:8px"></div>
+        <h3>Directory — A–Z</h3>
+        <div class="dirList" id="dirList"></div>
+        <h3>Building Info</h3>
+        <div id="infoBox" class="big">Select a building from the directory.</div>
+      </div>
+
+      <div class="panel" id="editPanel">
+        <h2>EDIT MODE</h2>
+        <div class="toggleRow"><input type="checkbox" id="editToggle"><span>Enable edit mode</span></div>
+        <div class="stepsNum" style="margin-top:8px">
+          <b>1.</b> Tick the box to turn Edit Mode ON.<br>
+          <b>2.</b> Click an empty space on the map to add a place.<br>
+          <b>3.</b> Click two places to add a walkway between them.<br>
+          <b>4.</b> Press EXPORT to save nodes.txt and edges.txt.
+        </div>
+        <button id="expNodes" class="secondary">EXPORT nodes.txt</button>
+        <button id="expEdges" class="secondary">EXPORT edges.txt</button>
+        <div id="editMsg" class="big" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <footer>START.bat opens this GUI. Map scale: 1 pixel = 0.5 metre. No GPS, no live map.</footer>
+  </div>
+</div>
+
+<script>
+const DATA = {"mpp": 0.5, "nodes": [{"id": 1, "name": "Main Gate", "x": 70, "y": 615, "type": "gate"}, {"id": 2, "name": "Gate Junction", "x": 185, "y": 565, "type": "junction"}, {"id": 3, "name": "Admin Block", "x": 305, "y": 615, "type": "building"}, {"id": 4, "name": "Main Parking", "x": 105, "y": 435, "type": "parking"}, {"id": 5, "name": "ATM Kiosk", "x": 330, "y": 510, "type": "atm"}, {"id": 6, "name": "Academic Block", "x": 440, "y": 615, "type": "building"}, {"id": 7, "name": "Library", "x": 575, "y": 565, "type": "building"}, {"id": 8, "name": "Computer Labs", "x": 700, "y": 615, "type": "building"}, {"id": 9, "name": "AI Department", "x": 830, "y": 565, "type": "building"}, {"id": 10, "name": "Central Junction", "x": 505, "y": 440, "type": "junction"}, {"id": 11, "name": "Cafeteria", "x": 375, "y": 315, "type": "cafeteria"}, {"id": 12, "name": "Mosque", "x": 625, "y": 315, "type": "mosque"}, {"id": 13, "name": "Hostels", "x": 860, "y": 350, "type": "building"}, {"id": 14, "name": "Sports Ground", "x": 875, "y": 140, "type": "building"}, {"id": 15, "name": "North Junction", "x": 320, "y": 130, "type": "junction"}, {"id": 16, "name": "West Junction", "x": 205, "y": 320, "type": "junction"}, {"id": 17, "name": "East Washroom", "x": 715, "y": 440, "type": "washroom"}, {"id": 18, "name": "Washroom Block", "x": 505, "y": 200, "type": "washroom"}], "edges": [{"a": 1, "b": 2, "len": 63}, {"a": 1, "b": 4, "len": 92}, {"a": 1, "b": 15, "len": 273}, {"a": 2, "b": 3, "len": 65}, {"a": 2, "b": 16, "len": 123}, {"a": 2, "b": 5, "len": 78}, {"a": 3, "b": 5, "len": 54}, {"a": 3, "b": 6, "len": 68}, {"a": 4, "b": 16, "len": 76}, {"a": 5, "b": 6, "len": 76}, {"a": 5, "b": 10, "len": 94}, {"a": 6, "b": 7, "len": 72}, {"a": 6, "b": 10, "len": 93}, {"a": 7, "b": 8, "len": 67}, {"a": 7, "b": 10, "len": 72}, {"a": 8, "b": 9, "len": 70}, {"a": 8, "b": 17, "len": 88}, {"a": 9, "b": 17, "len": 85}, {"a": 9, "b": 13, "len": 109}, {"a": 10, "b": 11, "len": 90}, {"a": 10, "b": 12, "len": 87}, {"a": 10, "b": 18, "len": 120}, {"a": 11, "b": 15, "len": 97}, {"a": 11, "b": 16, "len": 85}, {"a": 12, "b": 17, "len": 77}, {"a": 12, "b": 13, "len": 119}, {"a": 12, "b": 18, "len": 83}, {"a": 13, "b": 14, "len": 105}, {"a": 15, "b": 16, "len": 111}, {"a": 15, "b": 18, "len": 99}, {"a": 15, "b": 10, "len": 181}], "buildings": [{"id": 1, "name": "Main Gate", "dept": "Campus entry / exit", "fac": "Security check post"}, {"id": 3, "name": "Admin Block", "dept": "Admissions, Accounts, Registrar", "fac": "ATM nearby, washrooms"}, {"id": 4, "name": "Main Parking", "dept": "Visitor and staff parking", "fac": "Parking for cars and bikes"}, {"id": 5, "name": "ATM Kiosk", "dept": "Bank ATM", "fac": "Cash withdrawal"}, {"id": 6, "name": "Academic Block", "dept": "Lecture halls, Faculty offices", "fac": "Washrooms, notice boards"}, {"id": 7, "name": "Library", "dept": "Central Library, Reading halls", "fac": "Books, study rooms, washrooms"}, {"id": 8, "name": "Computer Labs", "dept": "Programming labs, Networks lab", "fac": "Computers, printing"}, {"id": 9, "name": "AI Department", "dept": "AI faculty, Final year project labs", "fac": "AI labs, seminar room"}, {"id": 11, "name": "Cafeteria", "dept": "Main cafeteria", "fac": "Food, tea, seating"}, {"id": 12, "name": "Mosque", "dept": "Campus mosque", "fac": "Prayer hall, ablution (washroom) area"}, {"id": 13, "name": "Hostels", "dept": "Student hostels", "fac": "Rooms, mess, washrooms"}, {"id": 14, "name": "Sports Ground", "dept": "Cricket / football ground", "fac": "Sports, events"}, {"id": 17, "name": "East Washroom", "dept": "Washrooms (east side)", "fac": "Washroom facility"}, {"id": 18, "name": "Washroom Block", "dept": "Washrooms (central)", "fac": "Washroom facility"}]};
+const MPP = DATA.mpp, WALK = 1.4;
+let nodes = DATA.nodes.map(n => ({...n}));
+let edges = DATA.edges.map(e => ({...e}));
+const buildings = DATA.buildings;
+let mode = 'dijkstra';
+let startId = 1, destId = 7;
+let historyStack = [];           // Stack of past routes
+let editMode = false, editFirst = null;
+let animTimer = null;
+let typeFilter = 'all';          // v4: map type filter
+let detailId = null;
+
+const $ = id => document.getElementById(id);
+const nodeById = id => nodes.find(n => n.id === id);
+function adjacency() {
+  const adj = {};
+  nodes.forEach(n => adj[n.id] = []);
+  edges.forEach(e => {
+    adj[e.a].push({to: e.b, len: e.len});
+    adj[e.b].push({to: e.a, len: e.len});
+  });
+  return adj;
+}
+function edgeLen(a, b) { const e = edges.find(e => (e.a===a&&e.b===b)||(e.a===b&&e.b===a)); return e ? e.len : 0; }
+
+// ---------- v4: node-type look (shape + colour + code) — NO emoji, text only ----------
+const TYPE_META = {
+  gate:      {label: 'GATE',      shape: 'diamond', fill: '#f5c542', code: 'GT'},
+  junction:  {label: 'JUNCTION',  shape: 'diamond', fill: '#5b7fa6', code: 'J'},
+  building:  {label: 'BUILDING',  shape: 'square',  fill: '#22d3ee', code: 'B'},
+  cafeteria: {label: 'CAFETERIA', shape: 'circle',  fill: '#fb923c', code: 'C'},
+  mosque:    {label: 'MOSQUE',    shape: 'circle',  fill: '#34d399', code: 'M'},
+  atm:       {label: 'ATM',       shape: 'circle',  fill: '#a78bfa', code: '$'},
+  parking:   {label: 'PARKING',   shape: 'square',  fill: '#38bdf8', code: 'P'},
+  washroom:  {label: 'WASHROOM',  shape: 'circle',  fill: '#94a3b8', code: 'W'}
+};
+function typeMeta(n) {
+  if (n.name === 'Library') return {label: 'LIBRARY', shape: 'square', fill: '#f5c542', code: 'LIB', big: true};
+  return TYPE_META[n.type] || {label: n.type.toUpperCase(), shape: 'circle', fill: '#94a3b8', code: '?'};
+}
+function typeMatches(n) {
+  if (typeFilter === 'all') return true;
+  if (typeFilter === 'buildings') return n.type === 'building';
+  if (typeFilter === 'library') return n.name === 'Library';
+  if (typeFilter === 'junctions') return n.type === 'junction';
+  if (typeFilter === 'facilities') return ['cafeteria', 'mosque', 'atm', 'parking', 'washroom'].includes(n.type);
+  return true;
+}
+
+// ---------- BFS with step recording (unchanged logic) ----------
+function bfs(s, d) {
+  const adj = adjacency();
+  const visited = {}, parent = {}; nodes.forEach(n => parent[n.id] = -1);
+  const queue = [s]; visited[s] = true;
+  const steps = [{desc: 'BFS start: ' + nodeById(s).name, queue: [...queue], cur: s}];
+  let found = (s === d);
+  while (queue.length) {
+    const u = queue.shift();
+    steps.push({desc: 'Visit ' + nodeById(u).name, queue: [...queue], cur: u});
+    if (u === d) { found = true; break; }
+    for (const e of adj[u]) if (!visited[e.to]) { visited[e.to] = true; parent[e.to] = u; queue.push(e.to); }
+  }
+  if (!found) return {found: false, steps};
+  return {found: true, path: rebuild(parent, s, d, steps), steps};
+}
+function rebuild(parent, s, d, steps) {
+  const stack = []; let cur = d;
+  while (cur !== -1) { stack.push(cur); if (cur === s) break; cur = parent[cur]; }
+  steps.push({desc: 'Building the route back from the destination: ' + stack.map(id => nodeById(id).name).join(', '), stack: [...stack]});
+  const path = [];
+  while (stack.length) path.push(stack.pop());
+  steps.push({desc: 'Route in order: ' + path.map(id => nodeById(id).name).join(' -> '), stack: []});
+  return path;
+}
+// ---------- Dijkstra with step recording (unchanged logic) ----------
+function dijkstra(s, d, record = true, full = false) {
+  const adj = adjacency();
+  const dist = {}, parent = {}, done = {};
+  nodes.forEach(n => { dist[n.id] = Infinity; parent[n.id] = -1; });
+  dist[s] = 0;
+  let pq = [{node: s, dist: 0}];   // sorted list used as priority queue
+  const steps = [{desc: 'Dijkstra start: dist[' + nodeById(s).name + '] = 0', pq: [...pq], dist: {...dist}, cur: s}];
+  while (pq.length) {
+    pq.sort((a, b) => a.dist - b.dist);
+    const cur = pq.shift();
+    if (done[cur.node]) continue;
+    done[cur.node] = true;
+    if (record) steps.push({desc: 'Take smallest from Priority Queue: ' + nodeById(cur.node).name + ' (dist ' + dist[cur.node] + ' m)', pq: [...pq], dist: {...dist}, cur: cur.node});
+    if (cur.node === d && !full) break;
+    for (const e of adj[cur.node]) {
+      const nd = dist[cur.node] + e.len;
+      if (!done[e.to] && nd < dist[e.to]) {
+        dist[e.to] = nd; parent[e.to] = cur.node; pq.push({node: e.to, dist: nd});
+        if (record) steps.push({desc: '  Check: ' + nodeById(cur.node).name + ' -> ' + nodeById(e.to).name + ' : dist = ' + nd + ' m', pq: [...pq], dist: {...dist}, cur: cur.node});
+      }
+    }
+  }
+  if (dist[d] === Infinity) return {found: false, steps, dist};
+  return {found: true, path: rebuild(parent, s, d, steps), steps, dist};
+}
+function pathMetres(path) { let t = 0; for (let i = 0; i + 1 < path.length; i++) t += edgeLen(path[i], path[i+1]); return t; }
+function fmtRoute(path) { return path.map(id => nodeById(id).name).join(' -> '); }
+
+// ---------- Map drawing (v4: typed shapes, type labels, filter dimming) ----------
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+function drawMap(routePath = [], upto = 0) {
+  const eg = $('edgeG'), ng = $('nodeG'), rg = $('routeG'), gg = $('gridG');
+  eg.innerHTML = ''; ng.innerHTML = ''; rg.innerHTML = ''; gg.innerHTML = '';
+  for (let x = 0; x <= 1000; x += 100) gg.appendChild(el('line', {x1: x, y1: 0, x2: x, y2: 700, stroke: '#12233c', 'stroke-width': 1}));
+  for (let y = 0; y <= 700; y += 100) gg.appendChild(el('line', {x1: 0, y1: y, x2: 1000, y2: y, stroke: '#12233c', 'stroke-width': 1}));
+  edges.forEach(e => {
+    const a = nodeById(e.a), b = nodeById(e.b);
+    const dim = !(typeMatches(a) && typeMatches(b));
+    eg.appendChild(el('line', {x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#3d5a80', 'stroke-width': 3, 'stroke-linecap': 'round', opacity: dim ? 0.15 : 1}));
+    const t = el('text', {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 6, 'text-anchor': 'middle', class: 'edgeLabel', opacity: dim ? 0.15 : 1});
+    t.textContent = e.len + 'm'; eg.appendChild(t);
+  });
+  for (let i = 0; i + 1 < routePath.length && i < upto; i++) {
+    const a = nodeById(routePath[i]), b = nodeById(routePath[i + 1]);
+    rg.appendChild(el('line', {x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#f5c542', 'stroke-width': 8, 'stroke-linecap': 'round', filter: 'url(#glow)', opacity: 0.95}));
+  }
+  nodes.forEach(n => {
+    const isS = n.id === startId, isD = n.id === destId;
+    const meta = typeMeta(n);
+    const dim = !typeMatches(n);
+    const grp = el('g', {opacity: dim ? 0.18 : 1, style: 'cursor:pointer'});
+    if (isS || isD) grp.appendChild(el('circle', {cx: n.x, cy: n.y, r: 22, fill: 'none', stroke: isS ? '#22d3ee' : '#f5c542', 'stroke-width': 3.5, filter: 'url(#glow)'}));
+    const s = meta.big ? 16 : 13;   // half-size of the marker
+    if (meta.shape === 'square') {
+      grp.appendChild(el('rect', {x: n.x - s, y: n.y - s, width: s * 2, height: s * 2, rx: 5, fill: meta.fill, stroke: '#05070d', 'stroke-width': 2, filter: 'url(#glow)'}));
+    } else if (meta.shape === 'diamond') {
+      grp.appendChild(el('polygon', {points: (n.x) + ',' + (n.y - s - 2) + ' ' + (n.x + s + 2) + ',' + n.y + ' ' + n.x + ',' + (n.y + s + 2) + ' ' + (n.x - s - 2) + ',' + n.y, fill: meta.fill, stroke: '#05070d', 'stroke-width': 2, filter: 'url(#glow)'}));
+    } else {
+      grp.appendChild(el('circle', {cx: n.x, cy: n.y, r: s, fill: meta.fill, stroke: '#05070d', 'stroke-width': 2, filter: 'url(#glow)'}));
+    }
+    const code = el('text', {x: n.x, y: n.y + 4, 'text-anchor': 'middle', 'font-size': meta.big ? 11 : 12, 'font-weight': 800, fill: '#04121a'});
+    code.textContent = meta.code; grp.appendChild(code);
+    const leftSide = n.x > 790;
+    const t = el('text', {x: leftSide ? n.x - 20 : n.x + 20, y: n.y + 6, class: 'nodeLabel', 'text-anchor': leftSide ? 'end' : 'start'});
+    t.textContent = n.name; grp.appendChild(t);
+    const ty = el('text', {x: leftSide ? n.x - 20 : n.x + 20, y: n.y + 22, class: 'typeLabel', fill: meta.fill, 'text-anchor': leftSide ? 'end' : 'start'});
+    ty.textContent = meta.label; grp.appendChild(ty);
+    grp.addEventListener('click', ev => { ev.stopPropagation(); onNodeClick(n.id); });
+    ng.appendChild(grp);
+  });
+}
+function renderLegend() {
+  const rows = [
+    ['Library', 'LIBRARY', '#f5c542', 'LIB', 'big gold square'],
+    ['Building', 'BUILDING', '#22d3ee', 'B', 'cyan square'],
+    ['Junction', 'JUNCTION', '#5b7fa6', 'J', 'small diamond'],
+    ['Gate', 'GATE', '#f5c542', 'GT', 'gold diamond'],
+    ['Cafeteria', 'CAFETERIA', '#fb923c', 'C', 'orange circle'],
+    ['Mosque', 'MOSQUE', '#34d399', 'M', 'green circle'],
+    ['ATM', 'ATM', '#a78bfa', '$', 'purple circle'],
+    ['Parking', 'PARKING', '#38bdf8', 'P', 'blue square'],
+    ['Washroom', 'WASHROOM', '#94a3b8', 'W', 'grey circle']
+  ];
+  $('legendBox').innerHTML = rows.map(r =>
+    '<div class="legendItem"><span class="sw" style="background:' + r[2] + ';border-radius:' + (r[4].includes('circle') ? '50%' : '5px') + '">' + r[3] + '</span><span><b style="color:' + r[2] + '">' + r[1] + '</b> — ' + r[0] + ' (' + r[4] + ')</span></div>'
+  ).join('');
+}
+function showAdjacency(id) {
+  const adj = adjacency();
+  const list = adj[id].map(e => nodeById(e.to).name + ' (' + e.len + ' m)').join(', ');
+  $('adjBox').innerHTML = '<b style="color:#f5c542">' + nodeById(id).name + '</b> &rarr; ' + (list || 'no neighbours');
+}
+// ---------- v4: node detail card ----------
+function showNodeDetail(id) {
+  const n = nodeById(id);
+  if (!n) return;
+  detailId = id;
+  const meta = typeMeta(n);
+  const b = buildings.find(x => x.id === id);
+  const adj = adjacency();
+  const neighbours = adj[id].map(e => '<div class="statRow"><span>' + nodeById(e.to).name + ' <span style="color:#9fd8ef">(' + typeMeta(nodeById(e.to)).label + ')</span></span><b>' + e.len + ' m</b></div>').join('') || '<div class="note">No neighbours.</div>';
+  $('detailCard').innerHTML =
+    '<div class="detailName">' + n.name + '</div>' +
+    '<div class="detailType" style="color:' + meta.fill + '">TYPE: ' + meta.label + '</div>' +
+    (b ? '<div class="big" style="font-size:16.5px;line-height:1.6">Departments: ' + b.dept + '<br>Facilities: ' + b.fac + '</div>' : '') +
+    '<h3>Neighbours</h3>' + neighbours +
+    '<div class="detailBtns"><button id="detailStartBtn" class="secondary">SET AS START</button><button id="detailDestBtn">SET AS DESTINATION</button></div>';
+  $('detailStartBtn').addEventListener('click', () => { if (id === destId) { $('resultBox').innerHTML = '<b style="color:#f5c542">Start and Destination are the same place — please choose a different destination.</b>'; return; } startId = id; syncSelects(); drawMap(); showNodeDetail(id); });
+  $('detailDestBtn').addEventListener('click', () => { if (id === startId) { $('resultBox').innerHTML = '<b style="color:#f5c542">Start and Destination are the same place — please choose a different destination.</b>'; return; } destId = id; syncSelects(); drawMap(); showNodeDetail(id); });
+}
+let clickFlip = false;
+function onNodeClick(id) {
+  showAdjacency(id);
+  showNodeDetail(id);   // v4: every click also opens the detail card
+  if (editMode) {
+    if (editFirst === null) { editFirst = id; $('editMsg').textContent = 'Edge start: ' + nodeById(id).name + ' — now click the second node.'; }
+    else if (editFirst !== id) {
+      const a = nodeById(editFirst), b = nodeById(id);
+      const len = Math.round(Math.hypot(a.x - b.x, a.y - b.y) * MPP);
+      edges.push({a: editFirst, b: id, len});
+      $('editMsg').textContent = 'Edge added: ' + a.name + ' — ' + b.name + ' (' + len + ' m, auto-calculated). Export edges.txt to save it.';
+      editFirst = null; drawMap();
+    }
+    return;
+  }
+  if (!clickFlip) {
+    if (id === destId) { $('resultBox').innerHTML = '<b style="color:#f5c542">Start and Destination are the same place — please choose a different destination.</b>'; return; }
+    startId = id;
+  } else {
+    if (id === startId) { $('resultBox').innerHTML = '<b style="color:#f5c542">Start and Destination are the same place — please choose a different destination.</b>'; return; }
+    destId = id;
+  }
+  clickFlip = !clickFlip;
+  syncSelects(); drawMap();
+}
+
+// ---------- Route run + animation (v5: route draws WITH the steps) ----------
+function runRoute(pushHistory = true) {
+  if (animTimer) { clearInterval(animTimer); animTimer = null; }
+  if (startId === destId) {
+    $('resultBox').innerHTML = '<b style="color:#f5c542">Start and Destination are the same place — please choose a different destination.</b>';
+    $('animProgress').textContent = '';
+    $('stepLog').textContent = 'No route: Start and Destination are the same place.';
+    drawMap();
+    return;
+  }
+  const res = (mode === 'bfs') ? bfs(startId, destId) : dijkstra(startId, destId);
+  const other = (mode === 'bfs') ? dijkstra(startId, destId) : bfs(startId, destId);
+  showCompare(other);
+  if (!res.found) {
+    $('resultBox').innerHTML = 'No route found between these two places.';
+    $('animProgress').textContent = '';
+    $('stepLog').textContent = res.steps.map(s => s.desc).join('\n');
+    drawMap(); return;
+  }
+  const metres = pathMetres(res.path);
+  const mins = (metres / WALK / 60).toFixed(1);
+  $('resultBox').innerHTML =
+    '<div class="routeList">' + fmtRoute(res.path) + '</div>' +
+    '<div style="margin-top:8px">Total distance: <b style="color:#f5c542">' + metres + ' m</b> &nbsp;|&nbsp; Stops: <b>' + (res.path.length - 1) + '</b> &nbsp;|&nbsp; Walking time: <b style="color:#f5c542">' + mins + ' min</b></div>' +
+'';
+  if (pushHistory) historyStack.push({s: startId, d: destId, m: mode});
+  const steps = res.steps;
+  const totalSegs = res.path.length - 1;
+  let i = 0;
+  const fast = new URLSearchParams(location.search).has('autoroute');
+  const delay = fast ? 60 : 280;
+  $('dsTitle').textContent = (mode === 'bfs') ? 'Queue — BFS' : 'Priority Queue — Dijkstra';
+  $('animProgress').textContent = 'Animating\u2026 step 1 of ' + steps.length + ' — route segment 0 of ' + totalSegs + '.';
+  drawMap(res.path, 0);
+  function finishAnim() {
+    clearInterval(animTimer); animTimer = null;
+    drawMap(res.path, totalSegs);
+    $('dsTitle').textContent = 'Route animation — finished';
+    $('animProgress').textContent = 'Animation finished — route complete: ' + metres + ' m, ' + totalSegs + ' stops.';
+  }
+  animTimer = setInterval(() => {
+    if (i < steps.length) {
+      const st = steps[i];
+      $('stepLog').textContent = steps.slice(0, i + 1).map(s => s.desc).join('\n');
+      $('stepLog').scrollTop = $('stepLog').scrollHeight;
+      renderDS(st);
+      i++;
+      // Draw the gold route WITH the steps: one more segment appears as the
+      // steps advance, so the map starts moving from the first second.
+      const segs = Math.min(totalSegs, Math.ceil(i / steps.length * totalSegs));
+      drawMap(res.path, segs);
+      if (i >= steps.length && segs >= totalSegs) { finishAnim(); return; }
+      $('animProgress').textContent = 'Animating\u2026 step ' + i + ' of ' + steps.length + ' — route segment ' + segs + ' of ' + totalSegs + '.';
+    } else {
+      finishAnim();
+    }
+  }, delay);
+}
+function renderDS(st) {
+  const chips = $('dsChips');
+  if (st.queue) {
+    $('dsTitle').textContent = 'Queue — BFS';
+    chips.innerHTML = st.queue.length ? st.queue.map(id => '<span class="chip">' + nodeById(id).name + '</span>').join('') : '<span class="chip gold">Queue empty</span>';
+  } else if (st.pq) {
+    $('dsTitle').textContent = 'Priority Queue — Dijkstra';
+    chips.innerHTML = st.pq.length ? [...st.pq].sort((a, b) => a.dist - b.dist).map(p => '<span class="chip">' + nodeById(p.node).name + ' : ' + p.dist + 'm</span>').join('') : '<span class="chip gold">PQ empty</span>';
+    let rows = '';
+    nodes.forEach(n => { const v = st.dist[n.id]; rows += '<tr><td>' + n.name + '</td><td>' + (v === Infinity ? '∞' : v + ' m') + '</td></tr>'; });
+    $('distBox').innerHTML = '<table class="dist"><tr><th>Node</th><th>dist[]</th></tr>' + rows + '</table>';
+  } else if (st.stack) {
+    $('dsTitle').textContent = 'Stack — rebuilding the route';
+    chips.innerHTML = st.stack.length ? st.stack.map(id => '<span class="chip gold">' + nodeById(id).name + '</span>').join('') : '<span class="chip gold">Stack empty (all popped)</span>';
+  }
+}
+function showCompare(other) {
+  const rb = bfs(startId, destId), rd = dijkstra(startId, destId, false);
+  $('cmpBfs').className = 'card' + (rb.found && rd.found && pathMetres(rb.path) > pathMetres(rd.path) ? '' : ' win');
+  $('cmpDij').className = 'card' + ' win';
+  $('cmpBfs').innerHTML = '<b style="color:#22d3ee">BFS — Fewest Stops</b><br>' + (rb.found ? fmtRoute(rb.path) + '<br>Stops: ' + (rb.path.length - 1) + ' | Distance: ' + pathMetres(rb.path) + ' m' : 'No route');
+  $('cmpDij').innerHTML = '<b style="color:#f5c542">Dijkstra — Shortest Distance</b><br>' + (rd.found ? fmtRoute(rd.path) + '<br>Stops: ' + (rd.path.length - 1) + ' | Distance: ' + pathMetres(rd.path) + ' m' : 'No route');
+  // v4: Top-5 style comparison bars (bar length = metres)
+  if (rb.found && rd.found) {
+    const maxM = Math.max(pathMetres(rb.path), pathMetres(rd.path));
+    $('routeBars').innerHTML =
+      '<div style="margin-top:8px"><b style="color:#22d3ee">BFS — ' + pathMetres(rb.path) + ' m (' + (rb.path.length - 1) + ' stops)</b><div class="barTrack"><i class="barFill" style="width:' + Math.round(pathMetres(rb.path) / maxM * 100) + '%;background:#22d3ee"></i></div></div>' +
+      '<div style="margin-top:8px"><b style="color:#f5c542">Dijkstra — ' + pathMetres(rd.path) + ' m (' + (rd.path.length - 1) + ' stops)</b><div class="barTrack"><i class="barFill" style="width:' + Math.round(pathMetres(rd.path) / maxM * 100) + '%;background:#f5c542"></i></div></div>';
+  }
+}
+
+// ---------- Search / Directory (BST) ----------
+function renderDirectory(filter = '') {
+  const sorted = [...buildings].sort((a, b) => a.name.localeCompare(b.name));  // BST in-order = A-Z
+  const list = filter ? sorted.filter(b => b.name.toLowerCase().startsWith(filter.toLowerCase())) : sorted;
+  $('dirList').innerHTML = list.map(b => '<div class="dirItem" data-id="' + b.id + '">' + b.name + '</div>').join('') || '<div class="dirItem">No match found.</div>';
+  document.querySelectorAll('.dirItem[data-id]').forEach(elm => elm.addEventListener('click', () => showBuilding(+elm.dataset.id)));
+  if (filter) $('searchHits').innerHTML = '<span class="note">' + list.length + ' match(es) for "' + filter + '".</span>';
+}
+function showBuilding(id) {
+  const b = buildings.find(x => x.id === id);
+  if (!b) return;
+  $('infoBox').innerHTML = '<b style="color:#f5c542">' + b.name + '</b><br>Departments: ' + b.dept + '<br>Facilities: ' + b.fac;
+  showAdjacency(id);
+  showNodeDetail(id);
+}
+
+// ---------- Nearest facility — Top 5 style bars ----------
+function nearestFacility() {
+  const type = $('facType').value;
+  const res = dijkstra(startId, startId, false, true);   // full dist[] from start
+  const dist = res.dist;
+  let hits = nodes.filter(n => n.type === type && dist[n.id] !== Infinity)
+                  .map(n => ({n, d: dist[n.id]}));
+  for (let i = 1; i < hits.length; i++) {           // insertion sort by distance
+    const key = hits[i]; let j = i - 1;
+    while (j >= 0 && key.d < hits[j].d) { hits[j + 1] = hits[j]; j--; }
+    hits[j + 1] = key;
+  }
+  if (!hits.length) { $('facBox').innerHTML = '<div class="facItem">No ' + type + ' found.</div>'; return; }
+  const maxD = Math.max(...hits.map(h => h.d));
+  $('facBox').innerHTML = hits.slice(0, 5).map((h, i) =>
+    '<div class="facItem' + (i === 0 ? ' closest' : '') + '">' + (i === 0 ? 'CLOSEST: ' : '') + '<b>' + h.n.name + '</b> — ' + h.d + ' m walking distance (' + (h.d / WALK / 60).toFixed(1) + ' min walk)' +
+    '<div class="barTrack"><i class="barFill" style="width:' + Math.round(h.d / maxD * 100) + '%;background:' + (i === 0 ? '#f5c542' : '#22d3ee') + '"></i></div></div>'
+  ).join('');
+}
+
+// ---------- Edit mode export ----------
+function download(name, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type: 'text/plain'}));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+function exportNodes() {
+  download('nodes.txt', '# Campus Navigator - nodes.txt\n# Format: id|name|pixelX|pixelY|type\n' +
+    nodes.map(n => [n.id, n.name, n.x, n.y, n.type].join('|')).join('\n') + '\n');
+}
+function exportEdges() {
+  download('edges.txt', '# Campus Navigator - edges.txt\n# Format: nodeIdA nodeIdB lengthMetres\n' +
+    edges.map(e => e.a + ' ' + e.b + ' ' + e.len).join('\n') + '\n');
+}
+
+// ---------- v4: sidebar navigation + clock ----------
+function tickClock() {
+  const now = new Date();
+  $('clock').textContent = now.toLocaleTimeString('en-GB');
+  $('dateLine').textContent = now.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+}
+document.querySelectorAll('.navItem').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.navItem').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const target = document.getElementById(btn.dataset.target);
+  if (target) {
+    target.scrollIntoView({behavior: 'smooth', block: 'start'});
+    target.classList.add('flash');
+    setTimeout(() => target.classList.remove('flash'), 1200);
+  }
+}));
+document.querySelectorAll('.filterBtn').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.filterBtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  typeFilter = btn.dataset.filter;
+  drawMap();
+}));
+
+// ---------- Init ----------
+function syncSelects() { $('startSel').value = startId; $('destSel').value = destId; }
+function fillSelects() {
+  const opts = nodes.map(n => '<option value="' + n.id + '">' + n.name + '</option>').join('');
+  $('startSel').innerHTML = opts; $('destSel').innerHTML = opts; syncSelects();
+}
+$('startSel').addEventListener('change', e => { startId = +e.target.value; if (startId === destId) $('resultBox').innerHTML = '<b style="color:#f5c542">Start and Destination are the same place — please choose a different destination.</b>'; drawMap(); });
+$('destSel').addEventListener('change', e => { destId = +e.target.value; if (startId === destId) $('resultBox').innerHTML = '<b style="color:#f5c542">Start and Destination are the same place — please choose a different destination.</b>'; drawMap(); });
+$('modeBfs').addEventListener('click', () => { mode = 'bfs'; $('modeBfs').classList.add('active'); $('modeDij').classList.remove('active'); });
+$('modeDij').addEventListener('click', () => { mode = 'dijkstra'; $('modeDij').classList.add('active'); $('modeBfs').classList.remove('active'); });
+$('findBtn').addEventListener('click', () => runRoute(true));
+$('backBtn').addEventListener('click', () => {
+  if (historyStack.length < 2) { $('resultBox').innerHTML = 'No previous route to go back to.'; return; }
+  historyStack.pop();                       // pop current route (Stack LIFO)
+  const prev = historyStack[historyStack.length - 1];
+  startId = prev.s; destId = prev.d; mode = prev.m;
+  $('modeBfs').classList.toggle('active', mode === 'bfs');
+  $('modeDij').classList.toggle('active', mode === 'dijkstra');
+  syncSelects(); runRoute(false);
+});
+$('searchBox').addEventListener('input', e => renderDirectory(e.target.value.trim()));
+$('facBtn').addEventListener('click', nearestFacility);
+$('editToggle').addEventListener('change', e => { editMode = e.target.checked; editFirst = null; $('editMsg').textContent = editMode ? 'Edit mode ON.' : 'Edit mode OFF.'; });
+$('expNodes').addEventListener('click', exportNodes);
+$('expEdges').addEventListener('click', exportEdges);
+$('map').addEventListener('click', ev => {
+  if (!editMode) return;
+  const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform($('map').getScreenCTM().inverse());
+  const name = prompt('Name of the new place:');
+  if (!name) return;
+  const type = prompt('Type (building / junction / cafeteria / mosque / atm / parking / washroom / gate):', 'building') || 'building';
+  const id = Math.max(...nodes.map(n => n.id)) + 1;
+  nodes.push({id, name, x: Math.round(pt.x), y: Math.round(pt.y), type});
+  $('editMsg').textContent = 'Node added: ' + name + ' (id ' + id + '). Export nodes.txt to save it.';
+  fillSelects(); drawMap();
+});
+tickClock();
+setInterval(tickClock, 1000);
+fillSelects();
+renderDirectory();
+renderLegend();
+drawMap();
+showAdjacency(7);
+showNodeDetail(7);
+if (new URLSearchParams(location.search).has('testfac')) { nearestFacility(); }
+if (new URLSearchParams(location.search).has('autoroute')) {
+  mode = 'dijkstra'; startId = 1; destId = 7; syncSelects(); runRoute(true);
+}
+</script>
+</body>
+</html>
